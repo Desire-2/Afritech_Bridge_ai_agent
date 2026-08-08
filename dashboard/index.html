@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>AfriTech Bridge AI Agent — Command Center</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#111a30; --panel2:#0f1730; --line:#1e2a4a;
+    --txt:#e7edf7; --muted:#8fa3c8; --accent:#1ab3a8; --accent2:#f47c20;
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171; --chip:#1a2747;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.5}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 20px 80px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:22px;letter-spacing:.2px}
+  h1 small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:3px}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:12.5px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good)}
+  .dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  .dot.off{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+  nav button{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:8px 16px;border-radius:10px;cursor:pointer;font-size:13px;transition:.15s}
+  nav button:hover{color:var(--txt);border-color:var(--accent)}
+  nav button.active{background:var(--chip);color:var(--txt);border-color:var(--accent)}
+  .grid{display:grid;gap:14px}
+  .g-cards{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .g-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px}
+  .big{font-size:30px;font-weight:700;color:var(--accent)}
+  .big.gold{color:var(--accent2)}
+  .big.green{color:var(--good)}
+  .label{font-size:12px;color:var(--muted);margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--muted);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+  td{padding:9px 10px;border-bottom:1px solid #16213c;vertical-align:top}
+  tr:hover td{background:rgba(26,179,168,.04)}
+  .chip{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:11.5px;margin:1px 2px}
+  .chip.g{color:var(--good)} .chip.o{color:var(--accent2)} .chip.r{color:var(--bad)} .chip.b{color:var(--accent)}
+  .score{font-weight:700;color:var(--accent);font-size:15px}
+  .score.low{color:var(--warn)} .score.ignore{color:var(--bad)}
+  .bar{height:6px;background:#0c1428;border-radius:4px;overflow:hidden;margin-top:4px}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .error{color:var(--bad)} .ok{color:var(--good)}
+  .row-flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .pill-st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600}
+  .st-DISCOVERED{background:#1a2747;color:#93b4ff}.st-RESEARCHING{background:#22305a;color:#a8c0ff}
+  .st-QUALIFIED{background:#1e3a2f;color:#34d399}.st-CONTACTED{background:#2f2a1e;color:#fbbf24}
+  .st-ENGAGED{background:#2f2219;color:#f47c20}.st-MEETING{background:#2f1e2f;color:#e879f9}
+  .st-PROPOSAL{background:#1e2f3a;color:#38bdf8}.st-WON{background:#0f3d2e;color:#34d399}
+  .st-LOST{background:#3a1e1e;color:#f87171}
+  .view{display:none} .view.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .section-title{font-size:15px;font-weight:600;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+  .section-title::before{content:"";width:4px;height:16px;background:var(--accent);border-radius:2px}
+  .mini-stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #1a2542}
+  .mini-stat:last-child{border-bottom:none}
+  .empty{color:var(--muted);text-align:center;padding:28px;font-size:13px}
+  .btn{background:linear-gradient(135deg,var(--accent),#0d8f86);border:none;color:#04151a;font-weight:700;padding:9px 18px;border-radius:10px;cursor:pointer;font-size:13px;transition:.15s}
+  .btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .kv{display:grid;grid-template-columns:140px 1fr;gap:6px 14px;font-size:13px}
+  .kv dt{color:var(--muted)} .kv dd{color:var(--txt)}
+  .log-line{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:7px 10px;border-bottom:1px solid #14203c;color:#b9c8e8}
+  .log-line .ok{color:var(--good)} .log-line .err{color:var(--bad)}
+  @media(max-width:640px){.g-cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AfriTech Bridge AI Agent<small>Autonomous research · lead generation · outreach · opportunity intelligence</small></h1>
+    <div class="status-pill"><span class="dot" id="healthDot"></span><span id="healthText">connecting…</span></div>
+  </header>
+
+  <nav>
+    <button class="active" data-view="overview">Overview</button>
+    <button data-view="pipeline">Pipeline</button>
+    <button data-view="leads">Leads</button>
+    <button data-view="opportunities">Opportunities</button>
+    <button data-view="orgs">Organizations</button>
+    <button data-view="conversations">Conversations</button>
+    <button data-view="runs">Agent health</button>
+    <button data-view="suppression">Suppression</button>
+    <button data-view="about">About</button>
+  </nav>
+
+  <!-- ============================ OVERVIEW ============================ -->
+  <section id="view-overview" class="view active">
+    <div class="grid g-cards" id="ov-cards"></div>
+    <div class="section-title">What did my AI agent find today?</div>
+    <div class="grid g-cards" id="ov-today"></div>
+    <div class="grid g-2" style="margin-top:14px">
+      <div class="card"><h3>Pipeline by stage</h3><div id="ov-pipeline"></div></div>
+      <div class="card"><h3>Leads by business area</h3><div id="ov-areas"></div></div>
+    </div>
+  </section>
+
+  <!-- ============================ PIPELINE ============================ -->
+  <section id="view-pipeline" class="view">
+    <div class="card"><h3>Pipeline</h3>
+      <div id="pipe-flow"></div>
+    </div>
+  </section>
+
+  <!-- ============================ LEADS ============================ -->
+  <section id="view-leads" class="view">
+    <div class="card"><h3>All leads</h3>
+      <div style="overflow-x:auto"><table id="leads-table">
+        <thead><tr><th>Score</th><th>Lead</th><th>Category</th><th>Service</th><th>Stage</th><th>Est. value</th><th>Conf.</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ============================ OPPORTUNITIES ============================ -->
+  <section id="view-opportunities" class="view">
+    <div class="grid g-2">
+      <div class="card"><h3>Grants · Tenders · RFPs</h3><div id="opp-list"></div></div>
+      <div class="card"><h3>Job opportunities by category</h3><div id="job-list"></div></div>
+    </div>
+  </section>
+
+  <!-- ============================ ORGANIZATIONS ============================ -->
+  <section id="view-orgs" class="view">
+    <div class="card"><h3>Discovered organizations</h3>
+      <div style="overflow-x:auto"><table id="orgs-table">
+        <thead><tr><th>Organization</th><th>Country</th><th>Type</th><th>Source</th><th>Contacts</th><th>Found</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ============================ CONVERSATIONS ============================ -->
+  <section id="view-conversations" class="view">
+    <div class="card"><h3>Conversations</h3>
+      <table id="conv-table">
+        <thead><tr><th>Subject</th><th>Status</th><th>Channel</th><th>Last message</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================ AGENT HEALTH ============================ -->
+  <section id="view-runs" class="view">
+    <div class="card"><h3>Recent agent runs</h3>
+      <table id="runs-table">
+        <thead><tr><th>Agent</th><th>Trigger</th><th>Status</th><th>Items</th><th>Started</th><th>Finished</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================ SUPPRESSION ============================ -->
+  <section id="view-suppression" class="view">
+    <div class="card"><h3>Suppression list (anti-spam)</h3>
+      <table id="sup-table">
+        <thead><tr><th>Kind</th><th>Value</th><th>Reason</th><th>Source</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================ ABOUT ============================ -->
+  <section id="view-about" class="view">
+    <div class="grid g-2">
+      <div class="card"><h3>Service configuration</h3><dl class="kv" id="about-cfg"></dl></div>
+      <div class="card"><h3>Manual control</h3>
+        <p class="small muted" style="margin-bottom:12px">Trigger agent workflows immediately. Every run is recorded and audited.</p>
+        <div class="row-flex">
+          <button class="btn" id="btn-daily" onclick="runDaily()">Run daily cycle</button>
+          <button class="btn" id="btn-disc" onclick="runDiscovery()">Run discovery now</button>
+        </div>
+        <p class="small muted" style="margin-top:10px" id="run-result"></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const TOKEN = localStorage.getItem('agent_token') || '';
+if(!TOKEN){
+  const t = prompt('Enter ADMIN_TOKEN for the AfriTech Bridge AI Agent dashboard:');
+  if(t){ localStorage.setItem('agent_token', t.trim()); location.reload(); }
+}
+const H = {'Authorization':'Bearer '+TOKEN, 'Content-Type':'application/json'};
+
+async function api(path){
+  const r = await fetch(path, {headers:H});
+  if(r.status===401||r.status===403){ alert('Invalid or expired ADMIN_TOKEN'); return null; }
+  if(!r.ok) throw new Error(path+' -> '+r.status);
+  return r.json();
+}
+
+function chip(t){ const c=document.createElement('span'); c.className='chip b'; c.textContent=t; return c; }
+function stagePill(s){ return `<span class="pill-st st-${s}">${s}</span>`; }
+function fmtVal(v,cur){ if(!v) return '—'; return Number(v).toLocaleString()+' '+ (cur||'RWF'); }
+function fmtDate(iso){ if(!iso) return '—'; return new Date(iso).toLocaleString(); }
+
+async function loadHealth(){
+  try{
+    const h = await api('/health');
+    if(!h) return;
+    const d = document.getElementById('healthDot'), t = document.getElementById('healthText');
+    const ok = h.ai_configured && h.search_configured;
+    d.className = 'dot' + (ok?'':' warn');
+    t.textContent = `${h.service} — AI:${h.ai_provider}${h.ai_configured?'✓':'offline'} · Search:${h.search_provider} · Email:${h.email_mode}`;
+  }catch(e){ document.getElementById('healthDot').className='dot off'; document.getElementById('healthText').textContent='API unreachable'; }
+}
+
+async function loadOverview(){
+  const o = await api('/api/dashboard/overview');
+  if(!o) return;
+  const t = o.totals || {};
+  const cards = [
+    {label:'Total leads', v:t.total_leads, cls:''},
+    {label:'Qualified (≥60)', v:t.qualified, cls:'green'},
+    {label:'Outreach sent', v:t.outreach_sent, cls:''},
+    {label:'Replies', v:t.replies, cls:''},
+    {label:'Positive replies', v:t.positive_replies, cls:'green'},
+    {label:'Engaged', v:t.engaged, cls:''},
+    {label:'Meetings/Proposals', v:t.meetings, cls:''},
+    {label:'Won', v:t.won, cls:'green'},
+    {label:'Pipeline (est.)', v:fmtVal(t.pipeline_estimated_value,t.pipeline_currency), cls:'gold'},
+  ];
+  document.getElementById('ov-cards').innerHTML = cards.map(c=>
+    `<div class="card"><div class="big ${c.cls}">${c.v}</div><div class="label">${c.label}</div></div>`).join('');
+
+  const today = o.today || {};
+  const todayItems = [
+    {label:'New organizations', v:today.new_organizations},
+    {label:'New leads', v:today.new_leads},
+    {label:'Outreach sent today', v:today.outreach_sent_today},
+    {label:'Replies today', v:today.replies_today},
+  ];
+  document.getElementById('ov-today').innerHTML = todayItems.map(c=>
+    `<div class="card"><div class="big">${c.v}</div><div class="label">${c.label}</div></div>`).join('');
+
+  const pipe = o.pipeline || {};
+  const stages = ['DISCOVERED','RESEARCHING','QUALIFIED','CONTACTED','ENGAGED','MEETING','PROPOSAL','WON','LOST'];
+  const max = Math.max(1,...stages.map(s=>pipe[s]||0));
+  document.getElementById('ov-pipeline').innerHTML = stages.map(s=>{
+    const n = pipe[s]||0;
+    return `<div class="mini-stat"><span>${stagePill(s)}</span><span><b>${n}</b></span></div>
+            <div class="bar"><span style="width:${(n/max*100).toFixed(0)}%"></span></div>`;
+  }).join('');
+
+  const areas = o.by_area || {};
+  const areaNames = {software:'Software dev',training:'Tech education',job_placement:'Job placement',rural_digital_skills:'Rural skills',advertising:'Advertising',opportunity_intelligence:'Opp. intelligence',consulting:'Consulting'};
+  document.getElementById('ov-areas').innerHTML = Object.entries(areas).map(([k,v])=>
+    `<div class="mini-stat"><span>${areaNames[k]||k}</span><span><b>${v}</b></span></div>`).join('') || '<div class="empty">No qualified leads yet</div>';
+}
+
+async function loadLeads(){
+  const leads = await api('/api/leads?limit=100');
+  if(!leads) return;
+  const tb = document.querySelector('#leads-table tbody');
+  tb.innerHTML = leads.map(l=>{
+    const scoreCls = l.lead_score>=75?'':l.lead_score>=60?'low':'ignore';
+    const cats = (l.category||[]).map(c=>`<span class="chip">${c}</span>`).join('');
+    return `<tr>
+      <td><span class="score ${scoreCls}">${l.lead_score}</span><div class="bar"><span style="width:${l.lead_score}%"></span></div></td>
+      <td><b>${l.title||''}</b><br/><span class="small muted">${l.opportunity_summary||''}</span></td>
+      <td>${cats}</td>
+      <td>${l.service_offer||'—'}</td>
+      <td>${stagePill(l.stage)}</td>
+      <td>${fmtVal(l.estimated_value,l.estimated_value_currency)}</td>
+      <td>${l.confidence_score}%</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">No leads yet — run the daily cycle</td></tr>';
+}
+
+async function loadOpportunities(){
+  const o = await api('/api/dashboard/opportunities');
+  const opps = await api('/api/opportunities');
+  if(!o||!opps) return;
+  const list = (opps.opportunities||[]).slice(0,15);
+  document.getElementById('opp-list').innerHTML = list.length ? list.map(x=>
+    `<div class="mini-stat"><span><b>${x.type}</b> · ${x.title.slice(0,80)}<br/><span class="small muted">${x.organization_name||''} · ${x.country||''} · deadline ${fmtDate(x.deadline)}</span></span><span><span class="chip ${x.relevance_score>=60?'g':'o'}">${x.relevance_score}</span></span></div>`
+  ).join('') : '<div class="empty">No grants/tenders/RFPs discovered yet</div>';
+  const jobs = o.jobs_by_category||{};
+  document.getElementById('job-list').innerHTML = Object.entries(jobs).map(([k,v])=>
+    `<div class="mini-stat"><span>${k}</span><span><b>${v}</b></span></div>`).join('') || '<div class="empty">No job opportunities yet</div>';
+}
+
+async function loadOrgs(){
+  const orgs = await api('/api/organizations?limit=100');
+  if(!orgs) return;
+  const tb = document.querySelector('#orgs-table tbody');
+  tb.innerHTML = orgs.map(o=>
+    `<tr>
+      <td><b>${o.name}</b><br/><a class="small" style="color:var(--accent)" href="${o.website||'#'}" target="_blank">${o.domain||''}</a></td>
+      <td>${o.country||'—'}</td>
+      <td>${o.org_type||'—'}</td>
+      <td><span class="chip">${o.source||'web'}</span>${o.is_demo?'<span class="chip o">demo</span>':''}</td>
+      <td>${(o.contacts||[]).map(c=>`<span class="chip">${c.full_name||c.email||c.role||'contact'}</span>`).join('')||'—'}</td>
+      <td class="small muted">${fmtDate(o.created_at)}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty">No organizations discovered yet</td></tr>';
+}
+
+async function loadConversations(){
+  const convs = await api('/api/conversations');
+  if(!convs) return;
+  const tb = document.querySelector('#conv-table tbody');
+  tb.innerHTML = convs.map(c=>
+    `<tr><td>${c.subject||'—'}</td><td><span class="chip ${c.status==='ACTIVE'?'g':''}">${c.status}</span></td><td>${c.channel}</td><td class="small muted">${fmtDate(c.last_message_at)}</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="empty">No conversations yet</td></tr>';
+}
+
+async function loadRuns(){
+  const runs = await api('/api/agent-runs');
+  if(!runs) return;
+  const tb = document.querySelector('#runs-table tbody');
+  tb.innerHTML = runs.map(r=>
+    `<tr>
+      <td>${r.agent_name}</td><td>${r.trigger}</td>
+      <td><span class="chip ${r.status==='DONE'?'g':r.status==='FAILED'?'r':''}">${r.status}</span></td>
+      <td>${r.items_processed}</td>
+      <td class="small muted">${fmtDate(r.started_at)}</td>
+      <td class="small muted">${fmtDate(r.finished_at)}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty">No agent runs yet</td></tr>';
+}
+
+async function loadSuppression(){
+  const rows = await api('/api/suppression-list');
+  if(!rows) return;
+  const tb = document.querySelector('#sup-table tbody');
+  tb.innerHTML = rows.map(r=>
+    `<tr><td><span class="chip">${r.kind}</span></td><td>${r.value}</td><td>${r.reason}</td><td class="small muted">${r.source}</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="empty">Suppression list is empty</td></tr>';
+}
+
+async function loadAbout(){
+  const h = await api('/health');
+  if(!h) return;
+  const cfg = [
+    ['AI provider', h.ai_provider + (h.ai_configured ? ' (configured)' : ' (offline heuristics)')],
+    ['Search provider', h.search_provider + (h.search_configured ? '' : ' (seed sources)')],
+    ['Email mode', h.email_mode + (h.can_send_email ? ' — sending enabled' : ' — dry-run / log only')],
+    ['Service', h.service],
+    ['Server time', fmtDate(h.time)],
+  ];
+  document.getElementById('about-cfg').innerHTML = cfg.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+
+async function runDaily(){
+  const btn = document.getElementById('btn-daily'); btn.disabled = true;
+  document.getElementById('run-result').textContent = 'Running daily cycle…';
+  try{
+    const r = await api('/api/run/daily');
+    const d = r.result||{};
+    const out = [];
+    for(const [k,v] of Object.entries(d)) out.push(`${k}: ${JSON.stringify(v).slice(0,120)}`);
+    document.getElementById('run-result').innerHTML = 'Cycle started — see <b>Agent health</b>. ' + out.join(' · ');
+  }catch(e){ document.getElementById('run-result').textContent = 'Error: '+e.message; }
+  btn.disabled = false;
+  setTimeout(()=>{loadOverview();loadLeads();loadRuns();},1500);
+}
+async function runDiscovery(){
+  const btn = document.getElementById('btn-disc'); btn.disabled = true;
+  document.getElementById('run-result').textContent = 'Running discovery…';
+  try{
+    const r = await api('/api/run/discovery');
+    document.getElementById('run-result').textContent = 'Discovery done: ' + JSON.stringify(r.result);
+  }catch(e){ document.getElementById('run-result').textContent = 'Error: '+e.message; }
+  btn.disabled = false;
+  setTimeout(()=>{loadOverview();loadOrgs();loadOpportunities();},1500);
+}
+
+// Navigation
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+b.dataset.view).classList.add('active');
+}));
+
+loadHealth(); loadOverview(); loadLeads(); loadOpportunities(); loadOrgs(); loadConversations(); loadRuns(); loadSuppression(); loadAbout();
+setInterval(loadHealth, 30000);
+</script>
+</body>
+</html>
