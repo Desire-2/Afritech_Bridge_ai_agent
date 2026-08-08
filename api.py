@@ -44,6 +44,7 @@ def _is_placeholder(value: str) -> bool:
 async def lifespan(_app: FastAPI):
     init_db()
     sync_knowledge_to_db()
+    logger.info("CORS origins: %s", settings.cors_origins_list)
     if _is_placeholder(settings.admin_password) or _is_placeholder(settings.admin_token):
         logger.warning(
             "SECURITY: admin credentials look like placeholders — set strong "
@@ -123,6 +124,7 @@ def health() -> dict:
         "search_configured": settings.search_configured,
         "email_mode": settings.email_mode,
         "can_send_email": settings.can_send_email,
+        "cors_origins": settings.cors_origins_list,
     }
 
 

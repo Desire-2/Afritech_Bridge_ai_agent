@@ -3,15 +3,15 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://REPLACE-WITH-YOUR-RENDER-BACKEND.onrender.com/api/:path*"
+      "destination": "https://afritech-bridge-ai-agent.onrender.com/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://REPLACE-WITH-YOUR-RENDER-BACKEND.onrender.com/health"
+      "destination": "https://afritech-bridge-ai-agent.onrender.com/health"
     },
     {
       "source": "/webhooks/:path*",
-      "destination": "https://REPLACE-WITH-YOUR-RENDER-BACKEND.onrender.com/webhooks/:path*"
+      "destination": "https://afritech-bridge-ai-agent.onrender.com/webhooks/:path*"
     }
   ]
 }

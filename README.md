@@ -72,21 +72,22 @@ npm run build    # production build -> frontend/dist (served by FastAPI at /app)
   call the API cross-origin directly — the backend must allow that origin in
   `CORS_ORIGINS`. `VITE_*` vars are inlined at build time, so set them before
   `npm run build` on the deploy host.
-- **Vercel deployment**: this frontend is a static app — there is no backend on
-  Vercel, so API calls must target the hosted backend. Set
-  `VITE_API_BASE_URL=https://<backend>.onrender.com` in **Vercel Project
-  Settings → Environment Variables** (Production) and redeploy — it is inlined
-  into the bundle at build time. The backend's `CORS_ORIGINS` must include the
-  Vercel origin (`https://<project>.vercel.app`), which is already part of the
-  default in `config.py`.
-- **Vercel proxy (recommended, no env vars or CORS needed)**: `frontend/vercel.json`
-  rewrites `/api`, `/health`, and `/webhooks` to your backend host, so the
-  frontend stays same-origin. Before deploying, replace the
-  `REPLACE-WITH-YOUR-RENDER-BACKEND` placeholder with the backend's public URL,
-  e.g. `https://afritech-bridge-ai-agent.onrender.com` — it appears in three
-  places in that one file. After a redeploy, `/api/...` calls on the Vercel
-  domain are proxied server-side to the backend (no CORS preflight, no build
-  env var).
+- **Vercel deployment**: the frontend is a static app on Vercel; the FastAPI
+  backend runs separately (on Render). Pick **one** of these two ways to
+  connect them:
+  1. **Vercel proxy (recommended — no CORS, no env vars)**: `frontend/vercel.json`
+     rewrites `/api`, `/health`, `/webhooks` to the backend
+     (`https://afritech-bridge-ai-agent.onrender.com`). Keep `VITE_API_BASE_URL`
+     **empty** in Vercel's env settings so the bundle uses relative paths, and
+     redeploy — Vercel proxies server-side, so the browser never hits CORS.
+  2. **Direct cross-origin calls**: set
+     `VITE_API_BASE_URL=https://<backend>.onrender.com` in Vercel Project
+     Settings → Environment Variables (Production) and redeploy. The **backend**
+     must then allow the Vercel origin (`https://<project>.vercel.app`) in
+     `CORS_ORIGINS` — the `config.py` default includes it, but a Render env var
+     named `CORS_ORIGINS` would override the default and must list the origin
+     too; then redeploy the backend. Verify the effective allowlist via
+     `GET /health` → `cors_origins`.
 - **Auth**: the app signs in with **username + password** (`ADMIN_USERNAME` /
   `ADMIN_PASSWORD` env vars) via `POST /api/auth/login`, which returns a
   short-lived signed session token (`AUTH_SESSION_HOURS`, default 12h). The token
