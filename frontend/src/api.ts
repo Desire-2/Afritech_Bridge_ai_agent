@@ -1,7 +1,14 @@
 // ---------------------------------------------------------------------------
-// API client with Bearer-token auth (ADMIN_TOKEN), used by all views.
-// Token is stored in localStorage; on 401/403 the app shows the token gate.
-// In dev the Vite proxy forwards /api and /health to the FastAPI backend.
+// API client with Bearer-token auth (session token from login, or legacy
+// ADMIN_TOKEN), used by all views. Token is stored in localStorage; on 401/403
+// the app shows the login gate.
+//
+// The API origin is configurable via VITE_API_BASE_URL (.env file, see
+// .env.example):
+//   - empty (default): relative requests — in dev the Vite proxy forwards them
+//     to the backend, and in production FastAPI serves this app at /app on the
+//     same origin
+//   - set (e.g. https://agent.example.com): requests go to that origin directly
 // ---------------------------------------------------------------------------
 
 import {
@@ -17,6 +24,10 @@ import {
   RunResult,
   SuppressionEntry,
 } from './types';
+
+// VITE_ vars are inlined at build time; trailing slashes are stripped so
+// `${API_BASE}${path}` never produces a double slash.
+const API_BASE: string = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 const TOKEN_KEY = 'agent_token';
 
@@ -47,7 +58,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (init?.body) headers['Content-Type'] = 'application/json';
 
-  const res = await fetch(path, {...init, headers});
+  const res = await fetch(`${API_BASE}${path}`, {...init, headers});
   if (res.status === 401 || res.status === 403) {
     // Expired/invalid token — return to the gate instead of showing a dead-end error
     clearToken();

@@ -97,7 +97,12 @@ class Settings(BaseSettings):
     inbound_webhook_token: str = "change-me-too"
 
     # CORS (Vite dev server + any hosted frontend)
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Comma-separated allowed browser origins: the Vite dev server plus the
+    # hosted Vercel frontend (direct cross-origin API calls from the browser).
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "https://afritech-bridge-ai-agent.vercel.app"
+    )
 
     # Observability
     log_level: str = "INFO"

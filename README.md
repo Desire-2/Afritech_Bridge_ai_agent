@@ -63,6 +63,30 @@ npm run dev      # dev server on :5173 — proxies /api, /health, /webhooks to :
 npm run build    # production build -> frontend/dist (served by FastAPI at /app)
 ```
 
+- **API connection**: the frontend reads `VITE_API_BASE_URL` from `frontend/.env`
+  (copy `frontend/.env.example`). Leave it **empty** (default) for same-origin
+  requests — in dev the Vite proxy forwards `/api`, `/health`, `/webhooks` to
+  the backend (target defaults to `http://127.0.0.1:8000` and follows the same
+  env var), and in production FastAPI serves the built app at `/app`. Set it to
+  an absolute origin (e.g. `VITE_API_BASE_URL=https://agent.example.com`) to
+  call the API cross-origin directly — the backend must allow that origin in
+  `CORS_ORIGINS`. `VITE_*` vars are inlined at build time, so set them before
+  `npm run build` on the deploy host.
+- **Vercel deployment**: this frontend is a static app — there is no backend on
+  Vercel, so API calls must target the hosted backend. Set
+  `VITE_API_BASE_URL=https://<backend>.onrender.com` in **Vercel Project
+  Settings → Environment Variables** (Production) and redeploy — it is inlined
+  into the bundle at build time. The backend's `CORS_ORIGINS` must include the
+  Vercel origin (`https://<project>.vercel.app`), which is already part of the
+  default in `config.py`.
+- **Vercel proxy (recommended, no env vars or CORS needed)**: `frontend/vercel.json`
+  rewrites `/api`, `/health`, and `/webhooks` to your backend host, so the
+  frontend stays same-origin. Before deploying, replace the
+  `REPLACE-WITH-YOUR-RENDER-BACKEND` placeholder with the backend's public URL,
+  e.g. `https://afritech-bridge-ai-agent.onrender.com` — it appears in three
+  places in that one file. After a redeploy, `/api/...` calls on the Vercel
+  domain are proxied server-side to the backend (no CORS preflight, no build
+  env var).
 - **Auth**: the app signs in with **username + password** (`ADMIN_USERNAME` /
   `ADMIN_PASSWORD` env vars) via `POST /api/auth/login`, which returns a
   short-lived signed session token (`AUTH_SESSION_HOURS`, default 12h). The token
