@@ -33,7 +33,14 @@ htmlcov/
 .nox/
 
 # --- Runtime data (SQLite DBs, logs, generated files) ------------------------
-data/
+# data/ holds BOTH runtime artifacts (agent.db) and REQUIRED config YAMLs.
+# The YAML configs must be tracked so they ship to production (Render etc.);
+# only the runtime DB/log files below are ignored.
+data/*
+!data/knowledge_base.yaml
+!data/discovery_queries.yaml
+!data/scoring_config.yaml
+!data/seed_sources.yaml
 logs/
 *.db
 *.db-wal

@@ -1,0 +1,46 @@
+# =============================================================================
+# Seed sources used ONLY when SEARCH_PROVIDER=offline (no API key configured).
+# These are illustrative demo records for testing the pipeline end-to-end.
+# Marked is_demo=True in the database so they can be excluded/cleaned later.
+# Real deployments should configure Tavily or Brave and remove this file's use.
+# =============================================================================
+results:
+  - title: "Kigali Innovation City seeks ICT training partner for youth digital skills program"
+    url: "https://example.com/kic-youth-digital-skills"
+    snippet: "Program aims to train 1,000 young Rwandans in digital and software skills. Looking for training partners, instructors and curriculum support."
+    published: "2026-07-28"
+
+  - title: "Rwanda NGO launches digital literacy project for rural women in the Northern Province"
+    url: "https://example.com/rural-women-digital-literacy"
+    snippet: "Community ICT training project for women cooperatives. Partners needed for digital literacy training and community technology programs."
+    published: "2026-08-01"
+
+  - title: "Nairobi startup looking for software development agency to build booking and payment system"
+    url: "https://example.com/nairobi-booking-system"
+    snippet: "Series A startup needs a web application with online booking, mobile money payments, and a management dashboard. Requesting proposals from agencies."
+    published: "2026-07-30"
+
+  - title: "Government tender: integrated LMS platform for vocational training centers in Rwanda"
+    url: "https://example.com/rwanda-lms-tender"
+    snippet: "Public procurement notice for an LMS and student management system across 20 vocational training centers. Deadline August 2026."
+    published: "2026-07-25"
+
+  - title: "Ugandan company hiring multiple developers and seeking graduate talent"
+    url: "https://example.com/uganda-hiring-devs"
+    snippet: "Growing fintech hiring 6 software engineers. Open to graduate talent pipelines and recruitment partners in East Africa."
+    published: "2026-07-29"
+
+  - title: "International foundation call for proposals: digital skills and youth employment in Africa"
+    url: "https://example.com/foundation-digital-skills-grant"
+    snippet: "Funding available for digital skills training, youth employment programs and digital inclusion projects across sub-Saharan Africa."
+    published: "2026-08-03"
+
+  - title: "Microfinance cooperative in Kigali needs a data management system and staff Excel training"
+    url: "https://example.com/cooperative-data-system"
+    snippet: "Cooperative managing 5,000 members needs a member data management system plus staff training in Excel and data skills."
+    published: "2026-07-27"
+
+  - title: "Rwanda-based hospital wants digital transformation partner for appointment and records system"
+    url: "https://example.com/hospital-digital-transformation"
+    snippet: "Private hospital modernizing manual patient records and appointment booking. Seeking a technology partner for a custom system."
+    published: "2026-08-02"

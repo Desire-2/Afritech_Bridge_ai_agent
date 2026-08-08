@@ -23,7 +23,19 @@ KB_PATH = BASE_DIR / "data" / "knowledge_base.yaml"
 
 @lru_cache
 def load_knowledge_base() -> dict:
-    """Load the YAML knowledge base once per process."""
+    """Load the YAML knowledge base once per process.
+
+    A missing file must never block startup (spec §38): without approved claims
+    the agent stays silent — the compliance validator blocks all outreach —
+    while the operator is warned to deploy data/knowledge_base.yaml.
+    """
+    if not KB_PATH.exists():
+        logger.warning(
+            "Knowledge base file not found at %s — starting with an EMPTY knowledge "
+            "base (outreach will be blocked). Ensure data/knowledge_base.yaml is "
+            "committed and deployed.", KB_PATH,
+        )
+        return {}
     with open(KB_PATH, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
     logger.info("Knowledge base loaded: v%s approved by %s", data.get("version"), data.get("approved_by"))

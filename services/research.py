@@ -32,6 +32,9 @@ AREA_KEYWORDS = {
 
 def _load_queries() -> dict:
     path = BASE_DIR / "data" / "discovery_queries.yaml"
+    if not path.exists():
+        logger.warning("Discovery queries file not found at %s — discovery returns nothing.", path)
+        return {}
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
 
@@ -192,6 +195,9 @@ class LeadQualificationAgent:
     @staticmethod
     def _load_scoring_weights() -> dict:
         path = BASE_DIR / "data" / "scoring_config.yaml"
+        if not path.exists():
+            logger.warning("Scoring config not found at %s — using model judgment for scores.", path)
+            return {}
         with open(path, "r", encoding="utf-8") as f:
             cfg = yaml.safe_load(f) or {}
         return cfg.get("scoring", {}).get("weights", {})
@@ -259,6 +265,10 @@ class LeadQualificationAgent:
     def estimate_value(self, service_offer: str) -> tuple[float, str, str]:
         """Estimated Opportunity Value from configurable rules (spec §32)."""
         path = BASE_DIR / "data" / "scoring_config.yaml"
+        default = {"base": 0, "currency": "RWF", "note": ""}
+        if not path.exists():
+            logger.warning("Scoring config not found at %s — value estimate defaults to 0.", path)
+            return 0.0, "RWF", ""
         with open(path, "r", encoding="utf-8") as f:
             cfg = yaml.safe_load(f) or {}
         estimates = cfg.get("value_estimates", {})
@@ -267,5 +277,5 @@ class LeadQualificationAgent:
             "job_placement": "job_partnership", "rural_digital_skills": "rural_partnership",
             "advertising": "advertising",
         }.get(service_offer, "software_custom_system")
-        e = estimates.get(key, estimates.get("software_custom_system", {"base": 0, "currency": "RWF", "note": ""}))
+        e = estimates.get(key, estimates.get("software_custom_system", default))
         return float(e.get("base", 0)), e.get("currency", "RWF"), e.get("note", "")

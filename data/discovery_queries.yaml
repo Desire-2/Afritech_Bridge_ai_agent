@@ -1,0 +1,68 @@
+# =============================================================================
+# Opportunity discovery queries (spec §5). The discovery agent cycles through
+# these, filtered by active geographic tiers. Queries are case-insensitive and
+# may include {geo} placeholder replaced with country names.
+# =============================================================================
+software:
+  - "looking for software developer {geo}"
+  - "website development needed {geo}"
+  - "request for proposal web application {geo}"
+  - "RFP digital platform {geo}"
+  - "digital transformation project {geo}"
+  - "ICT consultant tender {geo}"
+  - "software development tender {geo}"
+  - "website redesign tender {geo}"
+  - "LMS implementation {geo}"
+  - "technology partner needed {geo}"
+  - "business management system development {geo}"
+  - "data management system project {geo}"
+
+training:
+  - "digital skills training program {geo}"
+  - "ICT training tender {geo}"
+  - "youth employment program {geo}"
+  - "digital literacy project {geo}"
+  - "capacity building training {geo}"
+  - "workforce development initiative {geo}"
+  - "digital entrepreneurship training {geo}"
+  - "Excel training for staff {geo}"
+  - "coding bootcamp partners {geo}"
+  - "AI skills training program {geo}"
+
+job_placement:
+  - "company hiring developers {geo}"
+  - "IT vacancies {geo}"
+  - "internship program applications {geo}"
+  - "graduate recruitment program {geo}"
+  - "hiring multiple technical positions {geo}"
+  - "remote tech jobs Africa"
+  - "recruitment partners wanted {geo}"
+
+rural_digital_skills:
+  - "digital inclusion project {geo}"
+  - "rural digital transformation program {geo}"
+  - "community ICT training {geo}"
+  - "digital literacy rural {geo}"
+  - "women digital skills program {geo}"
+  - "ICT capacity building NGO {geo}"
+  - "digital empowerment youth {geo}"
+  - "technology access rural communities {geo}"
+
+grants_tenders:
+  - "grant digital education Africa"
+  - "grant youth employment Rwanda"
+  - "grant digital inclusion Africa"
+  - "call for proposals ICT education Africa"
+  - "software tender East Africa"
+  - "ICT tender Rwanda"
+  - "digital literacy contract tender"
+  - "training contract tender Africa"
+  - "innovation challenge digital skills Africa"
+  - "foundation grant technology education"
+
+# Urgent / high-signal queries run on the 3-hour cycle (spec §25)
+urgent:
+  - "RFP software development deadline"
+  - "ICT tender closing"
+  - "call for proposals closing digital"
+  - "hiring urgently developers Kigali"

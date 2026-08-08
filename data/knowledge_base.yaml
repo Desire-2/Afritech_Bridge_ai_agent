@@ -1,0 +1,145 @@
+# =============================================================================
+# AfriTech Bridge Knowledge Base (spec §27)
+# -----------------------------------------------------------------------------
+# This is the single source of truth for the AI agent. Only claims approved
+# here may be used in outreach. Version + approval fields let the company
+# manage what the agent is allowed to say. NEVER add unverified claims.
+# Verified sources: the company brief (provided by the owner), the public
+# marketing web app (Afritech_Bridge_Main_web), and deployed platforms.
+# =============================================================================
+version: "1.0.0"
+approved_by: "AfriTech Bridge management"
+approved_at: "2026-08-08"
+
+company:
+  name: "AfriTech Bridge"
+  tagline: "Technology and skills development company bridging talent, education and opportunity across Africa."
+  about: >
+    AfriTech Bridge is a technology and skills-development company. It operates in four areas:
+    (1) tech education and training, (2) job placement, (3) software development, and
+    (4) digital skills for rural and underserved communities.
+  contact_email: "afritech.bridge@yahoo.com"
+  headquarters: "Rwanda"
+  primary_market: "Rwanda and East Africa"
+
+# ---------------------------------------------------------------------------
+# AREA 1: Tech education & training
+# ---------------------------------------------------------------------------
+services:
+  training:
+    name: "Tech Education & Training"
+    description: >
+      Practical digital and technology skills training that helps learners become
+      employable and productive.
+    offerings:
+      - "Microsoft Excel and data skills"
+      - "Web development"
+      - "Frontend development"
+      - "Backend engineering"
+      - "Full-stack development"
+      - "Software engineering"
+      - "AI-related skills"
+      - "Digital productivity"
+      - "Other technology and employability training"
+    learning_platform: "https://study.afritechbridge.online"
+    evidence_keywords: ["digital skills training", "ICT training", "youth employment program",
+      "digital literacy project", "capacity building", "technology training",
+      "workforce development", "digital entrepreneurship", "Excel training",
+      "coding training", "AI training"]
+
+  job_placement:
+    name: "Job Placement"
+    description: >
+      Connects trained and skilled people with employment opportunities — including
+      job seekers, employers, companies, NGOs, startups, government-related organizations,
+      development organizations, recruiters and training institutions.
+    platform: "https://jobs.afritechbridge.online"
+    capabilities:
+      - "Talent matching for employers and recruiters"
+      - "Technical and graduate talent pipelines"
+      - "Internship and workforce development support"
+      - "Recruitment visibility and advertising on the jobs platform"
+    evidence_keywords: ["we are hiring", "job vacancy", "internship program",
+      "graduate recruitment", "recruitment partner", "workforce development",
+      "hiring developers", "hiring IT"]
+
+  software:
+    name: "Software Development"
+    description: >
+      Builds software products and custom technology solutions for startups, SMEs,
+      NGOs, schools, universities, government, development organizations, cooperatives,
+      financial, healthcare and agriculture organizations.
+    offerings:
+      - "Websites and web applications"
+      - "Business management systems"
+      - "LMS platforms"
+      - "Job portals"
+      - "Dashboards and data systems"
+      - "Mobile/web solutions and APIs"
+      - "Automation and AI-powered applications"
+      - "Digital transformation and custom software development"
+    evidence_keywords: ["looking for software developer", "website development needed",
+      "request for proposal software", "RFP web application", "digital transformation project",
+      "ICT consultant", "software development tender", "website redesign", "LMS implementation",
+      "digital platform", "technology partner", "automation", "AI solution", "data management system"]
+
+  rural_digital_skills:
+    name: "Digital Skills for Rural Communities"
+    description: >
+      Extends digital literacy and digital access beyond urban communities in partnership
+      with NGOs, government programs, development agencies, schools, community organizations,
+      cooperatives, youth and women's organizations, and donor-funded projects.
+    offerings:
+      - "Digital literacy training"
+      - "Community technology training"
+      - "Digital entrepreneurship"
+      - "Youth skills programs"
+      - "Women's digital empowerment"
+      - "Rural digital inclusion"
+      - "ICT capacity building"
+      - "Community digital transformation"
+      - "Training partnerships"
+    evidence_keywords: ["digital inclusion", "rural digital transformation", "community ICT",
+      "digital literacy", "rural youth", "women digital skills", "community training",
+      "ICT capacity building", "digital empowerment", "technology access"]
+
+# ---------------------------------------------------------------------------
+# Portfolio / evidence of capability (spec §2) — only real projects
+# ---------------------------------------------------------------------------
+portfolio:
+  - name: "TalentSphere (Job Portal)"
+    url: "https://jobs.afritechbridge.online"
+    description: "Job portal connecting trained and skilled people with employment opportunities, with an advertising system."
+  - name: "AfriTech Bridge LMS"
+    url: "https://study.afritechbridge.online"
+    description: "Online learning platform for courses and skills training."
+  - name: "Lady's Essence"
+    url: "https://thele.afritechbridge.online"
+    description: "Digital platform supporting women and adolescents through technology-enabled services."
+
+# ---------------------------------------------------------------------------
+# Outreach rules (spec §47)
+# ---------------------------------------------------------------------------
+outreach_rules:
+  max_followups: 3
+  always_include: ["opt-out instruction"]
+  never_claim:
+    - "prices not approved in knowledge base"
+    - "partnerships not in portfolio"
+    - "client names not in portfolio"
+    - "certifications"
+    - "statistics"
+    - "awards"
+  pricing_status: "Not published — quote per project after discovery. Never invent prices."
+
+# ---------------------------------------------------------------------------
+# Channels (spec §12)
+# ---------------------------------------------------------------------------
+channels:
+  email:
+    enabled: true
+    sender: "afritech.bridge@yahoo.com"
+  social:
+    note: "Only official platform APIs or explicitly permitted automation. Never bypass platform restrictions."
+  contact_forms:
+    enabled: true

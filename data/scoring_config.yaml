@@ -1,0 +1,45 @@
+# =============================================================================
+# Configurable lead scoring (spec §7). Each component is scored 0-1 by the
+# qualification agent, then: final_score = round(100 * sum(w_i * c_i) / sum(w_i))
+# Thresholds map scores to priority bands (config section mirrors .env).
+# =============================================================================
+scoring:
+  weights:
+    relevance_to_afritech: 0.20     # how well the org matches our 4 business areas
+    evidence_of_need: 0.18          # concrete, recent evidence of the need
+    geographic_priority: 0.12       # Tier 1 Rwanda > Tier 2 EAC > Tier 3 Africa > Tier 4 global
+    decision_maker_availability: 0.10  # found a real decision-maker contact?
+    funding_or_budget_signal: 0.12  # grants, tenders, budgets, procurement, hiring budgets
+    urgency: 0.08                   # deadline / active procurement / imminent hiring
+    organization_size: 0.05         # larger orgs usually mean larger contracts
+    hiring_or_procurement_activity: 0.10  # live vacancies or active tenders
+    strategic_value: 0.05           # partnership/ecosystem value beyond revenue
+
+  bands:
+    EXTREMELY_HIGH: { min: 90 }
+    HIGH:            { min: 75 }
+    MEDIUM:          { min: 60 }
+    LOW:             { min: 40 }
+    IGNORE:          { min: 0 }
+
+# ---------------------------------------------------------------------------
+# Estimated opportunity value rules (spec §32) — labelled "Estimated
+# Opportunity Value", never presented as confirmed budget.
+# ---------------------------------------------------------------------------
+value_estimates:
+  software_sme_website:   { base: 2000000, currency: RWF, note: "typical SME website build" }
+  software_custom_system: { base: 8000000, currency: RWF, note: "custom web system / portal" }
+  training_short:         { base: 1500000, currency: RWF, note: "short staff training course" }
+  training_program:       { base: 6000000, currency: RWF, note: "multi-group training program" }
+  job_partnership:        { base: 3000000, currency: RWF, note: "recruitment/talent partnership" }
+  rural_partnership:      { base: 10000000, currency: RWF, note: "donor-funded rural program" }
+  advertising:            { base: 1000000, currency: RWF, note: "jobs platform advertising" }
+
+# ---------------------------------------------------------------------------
+# Geographic tiers (spec §6)
+# ---------------------------------------------------------------------------
+geography:
+  tier1: ["Rwanda"]
+  tier2: ["Kenya", "Uganda", "Tanzania", "Burundi", "Ethiopia"]
+  tier3: "Africa (outside tier 1/2)"
+  tier4: "International organizations seeking African tech/training/digital-inclusion partners"
