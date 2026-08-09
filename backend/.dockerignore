@@ -1,0 +1,45 @@
+# =============================================================================
+# Docker build context exclusions — context is the backend/ directory itself
+# (Render: Root Directory = backend). Build with:  docker build -t app .
+# =============================================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtualenv (never copy the host venv into an image)
+venv/
+.venv/
+env/
+
+# Secrets (provided at runtime via Render env vars / .env)
+.env
+.env.*
+!.env.example
+
+# Runtime data — SQLite DBs and logs are volumes or external, not image content
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/test-*.db*
+logs/
+*.log
+
+# The cloned AgentSearch repo runs as its OWN container/service; the backend
+# talks to it over HTTP (AGENT_SEARCH_URL). Never bloat the backend image.
+agent-search/
+scripts/agent-search/
+
+# Git / IDE / OS
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+*.swp

@@ -1,69 +1,75 @@
-import {useEffect, useState} from 'react';
-import {api, formatDate} from '../api';
+import {useState} from 'react';
+import {useNavigate, useSearchParams} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {listOrganizations} from '../api';
 import {Organization} from '../types';
+import {formatDate} from '../utils/format';
+import {DataTable, Column, Pagination} from '../components/DataTable';
+import {SearchInput} from '../components/controls';
+import {Chip} from '../components/ui';
+import {PageIntro} from '../components/panels';
 
 export default function OrganizationsView() {
-  const [orgs, setOrgs] = useState<Organization[] | null>(null);
-  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') || '';
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
 
-  useEffect(() => {
-    api
-      .organizations()
-      .then(setOrgs)
-      .catch((e) => setError(e.message));
-  }, []);
+  const query = useQuery({
+    queryKey: ['organizations', {page, q}],
+    queryFn: ({signal}) => listOrganizations({page, pageSize, q}, {signal}),
+    placeholderData: (prev) => prev,
+  });
 
-  if (error) return <div className="card empty error">Failed to load organizations: {error}</div>;
-  if (!orgs) return <div className="empty"><span className="spin" /> Loading…</div>;
+  const setQ = (v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('q', v);
+    else next.delete('q');
+    setParams(next, {replace: true});
+    setPage(1);
+  };
+
+  const columns: Column<Organization>[] = [
+    {key: 'name', label: 'Organization', render: (o) => (
+      <>
+        <b>{o.name}</b>
+        {o.domain && <div className="small muted">{o.domain}</div>}
+      </>
+    )},
+    {key: 'country', label: 'Country', render: (o) => o.country || '—'},
+    {key: 'type', label: 'Type', render: (o) => o.org_type || '—'},
+    {key: 'contacts', label: 'Contacts', render: (o) => (
+      <span>
+        {(o.contacts || []).slice(0, 3).map((c) => (
+          <Chip key={c.id} tone={c.email_verified ? 'g' : ''}>{c.full_name || c.email || c.role || 'contact'}</Chip>
+        ))}
+        {(o.contacts || []).length > 3 && <span className="small muted">+{o.contacts.length - 3}</span>}
+      </span>
+    )},
+    {key: 'found', label: 'Found', render: (o) => <span className="small muted">{formatDate(o.created_at)}</span>},
+  ];
 
   return (
-    <div className="card">
-      <h3>Discovered organizations ({orgs.length})</h3>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Organization</th>
-              <th>Country</th>
-              <th>Type</th>
-              <th>Source</th>
-              <th>Contacts</th>
-              <th>Found</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orgs.map((o) => (
-              <tr key={o.id}>
-                <td>
-                  <b>{o.name}</b>
-                  {o.domain && (
-                    <div>
-                      <a className="link small" href={o.website || undefined} target="_blank" rel="noreferrer">
-                        {o.domain}
-                      </a>
-                    </div>
-                  )}
-                </td>
-                <td>{o.country || '—'}</td>
-                <td>{o.org_type || '—'}</td>
-                <td>
-                  <span className="chip">{o.source || 'web'}</span>
-                  {o.is_demo && <span className="chip o">demo</span>}
-                </td>
-                <td>
-                  {(o.contacts || []).map((c) => (
-                    <span className="chip" key={c.id}>{c.full_name || c.email || c.role || 'contact'}</span>
-                  )) || '—'}
-                </td>
-                <td className="small muted">{formatDate(o.created_at)}</td>
-              </tr>
-            ))}
-            {orgs.length === 0 && (
-              <tr><td colSpan={6} className="empty">No organizations discovered yet</td></tr>
-            )}
-          </tbody>
-        </table>
+    <>
+      <PageIntro title="Organizations" sub={`${query.data?.total ?? 0} organizations in the CRM.`} />
+      <div className="row-flex" style={{marginTop: 12}}>
+        <SearchInput value={q} onChange={setQ} placeholder="Search organizations…" />
       </div>
-    </div>
+      <div className="card" style={{marginTop: 12}}>
+        <DataTable
+          columns={columns}
+          rows={query.data?.items ?? []}
+          rowKey={(o) => o.id}
+          onRowClick={(o) => navigate(`/organizations/${o.id}`)}
+          loading={query.isLoading}
+          error={query.isError ? (query.error as Error).message : null}
+          onRetry={() => query.refetch()}
+          emptyTitle="No organizations found"
+          emptyHint="Organizations are added when the agent discovers new entities."
+        />
+        <Pagination page={page} pageSize={pageSize} total={query.data?.total ?? 0} onPageChange={setPage} />
+      </div>
+    </>
   );
 }

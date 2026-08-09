@@ -12,6 +12,10 @@
     {
       "source": "/webhooks/:path*",
       "destination": "https://afritech-bridge-ai-agent.onrender.com/webhooks/:path*"
+    },
+    {
+      "source": "/((?!api|health|webhooks).*)",
+      "destination": "/index.html"
     }
   ]
 }

@@ -1,189 +1,127 @@
-import {useEffect, useRef, useState} from 'react';
-import {api, formatDate, formatValue, stageClass} from '../api';
-import {Lead, LeadDetail} from '../types';
+import {useMemo, useState} from 'react';
+import {Link, useNavigate, useSearchParams} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {listLeads} from '../api';
+import {Lead} from '../types';
+import {serviceLabel, stageClass} from '../utils/config';
+import {formatCurrency} from '../utils/format';
+import {DataTable, Column, Pagination} from '../components/DataTable';
+import {FilterBar, SearchInput, Tabs} from '../components/controls';
+import {PageIntro} from '../components/panels';
+
+const STAGE_FILTERS = [
+  {key: 'QUALIFIED', label: 'Qualified'},
+  {key: 'RESEARCHING', label: 'Researching'},
+  {key: 'CONTACTED', label: 'Contacted'},
+  {key: 'ENGAGED', label: 'Engaged'},
+  {key: 'MEETING', label: 'Meeting'},
+  {key: 'PROPOSAL', label: 'Proposal'},
+];
+
+const PRIORITY_FILTERS = [
+  {value: 'EXTREMELY_HIGH', label: 'P0 · Immediate'},
+  {value: 'HIGH', label: 'P1 · High value'},
+  {value: 'MEDIUM', label: 'P2 · Strong prospect'},
+  {value: 'LOW', label: 'P3 · Nurture'},
+];
 
 export default function LeadsView() {
-  const [leads, setLeads] = useState<Lead[] | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [detail, setDetail] = useState<LeadDetail | null>(null);
-  const [listError, setListError] = useState('');
-  const [detailError, setDetailError] = useState('');
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  // Guards against a stale response overwriting the drawer when the user
-  // clicks a different lead while a fetch is still in flight.
-  const selectedRef = useRef<number | null>(null);
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [tab, setTab] = useState('all');
+  const q = params.get('q') || '';
+  const priority = params.get('priority') || '';
+  const service = params.get('service') || '';
+  const stage = params.get('stage') || '';
+  const country = params.get('country') || '';
 
-  useEffect(() => {
-    api
-      .leads()
-      .then(setLeads)
-      .catch((e) => setListError(e.message));
-  }, []);
-
-  const openDetail = async (id: number) => {
-    selectedRef.current = id;
-    setSelectedId(id);
-    setDetail(null);
-    setDetailError('');
-    setLoadingDetail(true);
-    try {
-      const d = await api.leadDetail(id);
-      if (selectedRef.current === id) {
-        setDetail(d);
-        setLoadingDetail(false);
-      }
-    } catch (e) {
-      if (selectedRef.current === id) {
-        setDetailError('Failed to load lead detail: ' + (e as Error).message);
-        setLoadingDetail(false);
-      }
-    }
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, {replace: true});
+    setPage(1);
   };
 
-  if (listError) return <div className="card empty error">Failed to load leads: {listError}</div>;
-  if (!leads) return <div className="empty"><span className="spin" /> Loading…</div>;
+  // Filters live in the URL so refreshing preserves them (spec §67).
+  const effectiveStage = tab === 'all' ? stage : tab;
+
+  const query = useQuery({
+    queryKey: ['leads', {page, pageSize, q, priority, service, stage: effectiveStage, country}],
+    queryFn: ({signal}) => listLeads({page, pageSize, q, priority, service, stage: effectiveStage, country}, {signal}),
+    placeholderData: (prev) => prev,
+  });
+
+  const countries = useMemo(() => {
+    const set = new Set<string>();
+    for (const l of query.data?.items ?? []) set.add(l.country || '');
+    return [...set].filter(Boolean).sort();
+  }, [query.data]);
+
+  const columns: Column<Lead>[] = [
+    {key: 'score', label: 'Score', render: (l) => (
+      <Link className="link" to={`/leads/${l.id}`} style={{fontWeight: 700, color: 'var(--accent)'}}>{l.lead_score}</Link>
+    )},
+    {key: 'lead', label: 'Lead', render: (l) => (
+      <>
+        <Link className="link" to={`/leads/${l.id}`} style={{fontWeight: 600}}>{l.title}</Link>
+        {l.opportunity_summary && <div className="small muted">{l.opportunity_summary.slice(0, 90)}</div>}
+      </>
+    )},
+    {key: 'service', label: 'Service', render: (l) => <span className="small">{serviceLabel(l.service_offer)}</span>},
+    {key: 'stage', label: 'Stage', render: (l) => <span className={stageClass(l.stage)}>{l.stage}</span>},
+    {key: 'priority', label: 'Priority', render: (l) => <span className="small">{l.priority || '—'}</span>},
+    {key: 'value', label: 'Est. value', render: (l) => <span className="small">{formatCurrency(l.estimated_value, l.estimated_value_currency)}</span>},
+  ];
 
   return (
-    <div className="grid" style={{gridTemplateColumns: selectedId ? '1.4fr 1fr' : '1fr'}}>
-      <div className="card">
-        <h3>All leads ({leads.length})</h3>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Score</th>
-                <th>Lead</th>
-                <th>Category</th>
-                <th>Service</th>
-                <th>Stage</th>
-                <th>Est. value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leads.map((l) => {
-                const scoreCls = l.lead_score >= 75 ? '' : l.lead_score >= 60 ? 'low' : 'ignore';
-                const active = l.id === selectedId;
-                return (
-                  <tr
-                    key={l.id}
-                    className={active ? 'clickable row-active' : 'clickable'}
-                    onClick={() => openDetail(l.id)}
-                  >
-                    <td>
-                      <span className={`score ${scoreCls}`}>{l.lead_score}</span>
-                      <div className="bar"><span style={{width: `${l.lead_score}%`}} /></div>
-                    </td>
-                    <td>
-                      <b>{l.title}</b>
-                      {l.opportunity_summary && (
-                        <div className="small muted">{l.opportunity_summary}</div>
-                      )}
-                    </td>
-                    <td>
-                      {(l.category || []).map((c) => (
-                        <span className="chip" key={c}>{c}</span>
-                      ))}
-                    </td>
-                    <td>{l.service_offer || '—'}</td>
-                    <td><span className={stageClass(l.stage)}>{l.stage}</span></td>
-                    <td>{formatValue(l.estimated_value, l.estimated_value_currency)}</td>
-                  </tr>
-                );
-              })}
-              {leads.length === 0 && (
-                <tr><td colSpan={6} className="empty">No leads yet — run the daily cycle from About</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+    <>
+      <PageIntro title="Leads — work queue" sub="Server-side pagination and filters. Refresh preserves your filters." />
+      <Tabs
+        tabs={[
+          {key: 'all', label: 'All'},
+          ...STAGE_FILTERS.map((s) => ({key: s.key, label: s.label})),
+        ]}
+        active={tab}
+        onChange={(k) => { setTab(k); setPage(1); }}
+      />
+      <div className="row-flex" style={{marginTop: 12, justifyContent: 'space-between'}}>
+        <SearchInput value={q} onChange={(v) => setParam('q', v)} placeholder="Search leads…" />
       </div>
-
-      {selectedId && (
-        <div className="card">
-          <h3>Lead #{selectedId} — full activity timeline</h3>
-
-          {loadingDetail && (
-            <div className="empty">
-              <span className="spin" /> Loading lead detail…
-            </div>
-          )}
-
-          {detailError && !loadingDetail && (
-            <div className="empty error">{detailError}</div>
-          )}
-
-          {detail && !loadingDetail && !detailError && (
-            <>
-              <div className="kv">
-                <dt>Stage</dt><dd><span className={stageClass(detail.stage)}>{detail.stage}</span></dd>
-                <dt>Score</dt><dd><span className="score">{detail.lead_score}</span> / 100</dd>
-                <dt>Confidence</dt><dd>{detail.confidence_score}%</dd>
-                <dt>Priority</dt><dd>{detail.priority || '—'}</dd>
-                <dt>Est. value</dt>
-                <dd>{formatValue(detail.estimated_value, detail.estimated_value_currency)}</dd>
-                <dt>Value note</dt><dd className="small muted">{detail.value_estimate_note || '—'}</dd>
-                <dt>Validation</dt><dd>{detail.validation_status || '—'}</dd>
-              </div>
-
-              {detail.organization && (
-                <>
-                  <div className="section-title">Organization</div>
-                  <div className="kv">
-                    <dt>Name</dt><dd>{detail.organization.name}</dd>
-                    <dt>Website</dt>
-                    <dd>
-                      {detail.organization.website ? (
-                        <a className="link" href={detail.organization.website} target="_blank" rel="noreferrer">
-                          {detail.organization.website}
-                        </a>
-                      ) : '—'}
-                    </dd>
-                    <dt>Country</dt><dd>{detail.organization.country || '—'}</dd>
-                    <dt>Type</dt><dd>{detail.organization.org_type || '—'}</dd>
-                    <dt>Contacts</dt>
-                    <dd>
-                      {(detail.organization.contacts || []).map((c) => (
-                        <span className="chip" key={c.id}>
-                          {c.full_name || c.email || c.role || 'contact'}
-                        </span>
-                      ))}
-                    </dd>
-                  </div>
-                </>
-              )}
-
-              <div className="section-title">Timeline</div>
-              <div className="timeline">
-                {detail.timeline.map((ev, i) => (
-                  <div className="tl-item" key={i}>
-                    <span className="tl-dot" />
-                    <div>
-                      <div className="tl-event">{ev.event_type}</div>
-                      <div className="small muted">{ev.detail}</div>
-                      <div className="small" style={{color: 'var(--muted)', opacity: 0.7}}>{formatDate(ev.created_at)}</div>
-                    </div>
-                  </div>
-                ))}
-                {detail.timeline.length === 0 && <div className="empty">No timeline events yet</div>}
-              </div>
-
-              <div className="section-title">Messages</div>
-              <div className="mini-stat" style={{flexDirection: 'column'}}>
-                {(detail.messages || []).map((m) => (
-                  <div key={m.id} className="mini-stat">
-                    <span>
-                      <span className={`chip ${m.direction === 'inbound' ? 'b' : ''}`}>{m.direction}</span>{' '}
-                      {m.subject || '—'}
-                    </span>
-                    <span className="small muted">{m.status} · {formatDate(m.sent_at)}</span>
-                  </div>
-                ))}
-                {(detail.messages || []).length === 0 && <div className="empty">No messages yet</div>}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+      <FilterBar
+        filters={[
+          {key: 'priority', label: 'Priority', options: PRIORITY_FILTERS, allLabel: 'All priorities'},
+          {key: 'service', label: 'Service', options: Object.entries(SERVICE_OPTIONS).map(([v, l]) => ({value: v, label: l}))},
+          {key: 'country', label: 'Country', options: countries.map((c) => ({value: c, label: c}))},
+        ]}
+        values={{priority, service, country}}
+        onChange={(k, v) => setParam(k, v)}
+      />
+      <div className="card" style={{marginTop: 12}}>
+        <DataTable
+          columns={columns}
+          rows={query.data?.items ?? []}
+          rowKey={(l) => l.id}
+          onRowClick={(l) => navigate(`/leads/${l.id}`)}
+          loading={query.isLoading}
+          error={query.isError ? (query.error as Error).message : null}
+          onRetry={() => query.refetch()}
+          emptyTitle="No leads match these filters"
+          emptyHint="The agent creates leads from researched evidence during the daily cycle."
+        />
+        <Pagination page={page} pageSize={pageSize} total={query.data?.total ?? 0} onPageChange={setPage} onPageSizeChange={setPageSize} />
+      </div>
+    </>
   );
 }
+
+const SERVICE_OPTIONS: Record<string, string> = {
+  software: 'Software development',
+  training: 'Tech education',
+  job_placement: 'Job placement',
+  rural_digital_skills: 'Rural digital skills',
+  partnership: 'Partnerships',
+  consulting: 'Consulting',
+};

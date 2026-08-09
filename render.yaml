@@ -1,0 +1,54 @@
+# =============================================================================
+# Render blueprint — AfriTech Bridge backend (Docker)
+#
+# The React dashboard lives on Vercel (frontend/vercel.json rewrites /api/*
+# to this service). Deploy this file ("Blueprint" in the Render dashboard)
+# to get the backend API on Render, or create a Web Service manually with:
+#   Root Directory: backend   Environment: Docker
+#
+# Required env vars (set in Render dashboard / .env):
+#   ENVIRONMENT=production
+#   ADMIN_USERNAME / ADMIN_PASSWORD / ADMIN_TOKEN / INBOUND_WEBHOOK_TOKEN
+#   DATABASE_URL=postgresql+psycopg2://...   (Render Postgres gives this)
+#   SEARCH_PROVIDER=agent_search | offline
+#   AGENT_SEARCH_URL=...  (URL of your self-hosted AgentSearch/SearXNG, or
+#                          leave empty + SEARCH_PROVIDER=offline for no search)
+#   AI_PROVIDER=nvidia_nim | openrouter | offline  (+ matching API key)
+#   EMAIL_MODE=log (never sends until you configure Brevo/SMTP + dry-run off)
+# =============================================================================
+services:
+  - type: web
+    name: afritech-bridge-ai-agent
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: PORT
+        value: 10000
+      # Secrets come from the Render dashboard / secret files; define here so
+      # the service starts with safe defaults (never use placeholders in prod).
+      - key: AGENT_WORKER
+        value: "1"      # run the background job worker in-process
+      - key: AGENT_SCHEDULER
+        value: "1"      # run the autonomous scheduler in-process
+      - key: SEARCH_PROVIDER
+        value: offline  # switch to agent_search once you host AgentSearch
+      - key: EMAIL_MODE
+        value: log      # safety: log-only until explicitly enabled
+      - key: OUTREACH_DRY_RUN
+        value: "true"
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: INBOUND_WEBHOOK_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false

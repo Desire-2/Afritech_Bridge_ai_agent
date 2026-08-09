@@ -1,72 +1,45 @@
-import {useEffect, useState} from 'react';
-import {api} from '../api';
-import {Health} from '../types';
+import {useQuery} from '@tanstack/react-query';
+import {getHealth} from '../api';
+import {formatDateTime} from '../utils/format';
+import {Card, LoadingBlock, SectionTitle} from '../components/ui';
+import {PageIntro} from '../components/panels';
 
 export default function AboutView() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [busy, setBusy] = useState<'daily' | 'discovery' | null>(null);
-  const [result, setResult] = useState('');
+  const health = useQuery({queryKey: ['health'], queryFn: ({signal}) => getHealth({signal}), refetchInterval: 30000});
 
-  useEffect(() => {
-    api.health().then(setHealth).catch(() => setHealth(null));
-  }, []);
+  if (health.isLoading) return <LoadingBlock label="Loading service configuration…" />;
+  const h = health.data;
 
-  const run = async (kind: 'daily' | 'discovery') => {
-    setBusy(kind);
-    setResult(`Running ${kind === 'daily' ? 'the daily cycle' : 'discovery'}…`);
-    try {
-      const r = kind === 'daily' ? await api.runDaily() : await api.runDiscovery();
-      setResult(
-        `Done. ${Object.entries(r.result || {})
-          .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v).slice(0, 100) : v}`)
-          .join(' · ')}`,
-      );
-    } catch (e) {
-      setResult('Error: ' + (e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const rows = health
+  const rows: [string, string][] = h
     ? [
-        ['AI provider', health.ai_provider + (health.ai_configured ? ' (configured)' : ' (offline heuristics)')],
-        ['Search provider', health.search_provider + (health.search_configured ? '' : ' (seed sources)')],
-        ['Email mode', health.email_mode + (health.can_send_email ? ' — sending enabled' : ' — dry-run / log only')],
-        ['Service', health.service],
-        ['Server time', new Date(health.time).toLocaleString()],
+        ['AI provider', h.ai_provider + (h.ai_configured ? ' (configured)' : ' (offline heuristics)')],
+        ['Strong model', h.ai_strong_model || '—'],
+        ['Cheap model', h.ai_cheap_model || '—'],
+        ['Max tokens', String(h.ai_max_tokens ?? '—')],
+        ['Rate-limit retry', h.rate_limit_retry_minutes ? `every ${h.rate_limit_retry_minutes} min` : '—'],
+        ['Search provider', h.search_provider + (h.search_configured ? '' : ' (seed sources)')],
+        ['AgentSearch API', h.agent_search_reachable ? 'reachable' : 'unreachable (fallbacks enabled)'],
+        ['Email mode', h.email_mode + (h.can_send_email ? ' — sending enabled' : ' — log / dry-run only')],
+        ['Service', h.service],
+        ['Server time (Kigali)', formatDateTime(h.time)],
       ]
     : [];
 
   return (
-    <div className="grid g-2">
-      <div className="card">
-        <h3>Service configuration</h3>
-        <div className="kv">
-          {rows.map(([k, v]) => (
-            <span key={k} style={{display: 'contents'}}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="card">
-        <h3>Manual control</h3>
-        <p className="small muted" style={{marginBottom: 12}}>
-          Trigger agent workflows immediately. Every run is recorded in Agent health and audited.
-        </p>
-        <div className="row-flex">
-          <button className="btn" disabled={busy !== null} onClick={() => run('daily')}>
-            {busy === 'daily' ? 'Running…' : 'Run daily cycle'}
-          </button>
-          <button className="btn" disabled={busy !== null} onClick={() => run('discovery')}>
-            {busy === 'discovery' ? 'Running…' : 'Run discovery now'}
-          </button>
-        </div>
-        {result && <pre className="log" style={{marginTop: 12}}>{result}</pre>}
-      </div>
-    </div>
+    <>
+      <PageIntro title="Service configuration" sub="Read-only view of the backend configuration exposed by /health." />
+      <Card style={{marginTop: 12}}>
+        <SectionTitle>Configuration</SectionTitle>
+        {rows.length === 0 ? (
+          <p className="small muted">Health endpoint unreachable — check the system status panel on the Agent tab.</p>
+        ) : (
+          <div className="kv">
+            {rows.map(([k, v]) => (
+              <span key={k} style={{display: 'contents'}}><dt>{k}</dt><dd>{v}</dd></span>
+            ))}
+          </div>
+        )}
+      </Card>
+    </>
   );
 }

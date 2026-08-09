@@ -1,0 +1,67 @@
+# =============================================================================
+# AfriTech Bridge Autonomous AI Agent — .gitignore
+# =============================================================================
+
+# --- Environment & secrets (NEVER commit) -----------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+ENV/
+
+# --- Testing & tooling ------------------------------------------------------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+
+# --- Embedded third-party clones (installed via scripts/setup_agent_search.sh) ---
+# AgentSearch is deployed separately (Docker/Render); the clone must NOT be
+# committed into this repo as an embedded git repository.
+agent-search/
+scripts/agent-search/
+
+# --- Runtime data (SQLite DBs, logs, generated files) ------------------------
+# data/ holds BOTH runtime artifacts (agent.db) and REQUIRED config YAMLs.
+# The YAML configs must be tracked so they ship to production (Render etc.);
+# only the runtime DB/log files below are ignored.
+data/*
+!data/knowledge_base.yaml
+!data/discovery_queries.yaml
+!data/scoring_config.yaml
+!data/seed_sources.yaml
+logs/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+
+# --- IDE / editors -----------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# --- OS -----------------------------------------------------------------------
+.DS_Store
+Thumbs.db

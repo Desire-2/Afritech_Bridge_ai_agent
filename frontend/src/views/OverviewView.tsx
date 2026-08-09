@@ -1,129 +1,140 @@
-import {useEffect, useState} from 'react';
-import {api, formatValue, STAGES, stageClass} from '../api';
-import {Lead, Overview} from '../types';
-import {PipelineFunnel, RepliesOverTimeChart, ScoreDistributionChart} from '../charts';
+import {Link} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {getDailyReport, getOverview, listLeads, listOpportunities} from '../api';
+import {formatCurrency, formatRelative, isUrgentWithin} from '../utils/format';
+import {isPositiveReply, serviceLabel} from '../utils/config';
+import {Card, MetricCard, ScoreBadge, SectionTitle, LoadingBlock, EmptyState} from '../components/ui';
+import {PipelineFunnel, RepliesOverTimeChart} from '../charts';
+import {AgentActivity, PageIntro} from '../components/panels';
+import {useActivityFeed} from '../realtime';
+export default function OverviewView() {
+  const overview = useQuery({queryKey: ['overview'], queryFn: ({signal}) => getOverview({signal})});
+  const report = useQuery({queryKey: ['report'], queryFn: ({signal}) => getDailyReport({signal})});
+  const topLeads = useQuery({queryKey: ['leads-top'], queryFn: ({signal}) => listLeads({pageSize: 5}, {signal})});
+  const opps = useQuery({queryKey: ['opportunities'], queryFn: ({signal}) => listOpportunities({signal})});
+  const activity = useActivityFeed();
 
-const AREA_LABELS: Record<string, string> = {
-  software: 'Software dev',
-  training: 'Tech education',
-  job_placement: 'Job placement',
-  rural_digital_skills: 'Rural skills',
-  advertising: 'Advertising',
-  opportunity_intelligence: 'Opp. intelligence',
-  consulting: 'Consulting',
-};
-
-export default function OverviewView({onNavigate}: {onNavigate: (v: 'pipeline') => void}) {
-  const [data, setData] = useState<Overview | null>(null);
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    api
-      .overview()
-      .then(setData)
-      .catch((e) => setError(e.message));
-    api
-      .leads(500)
-      .then(setLeads)
-      .catch(() => setLeads([])); // score chart is best-effort
-  }, []);
-
-  if (error) return <div className="card empty error">Failed to load overview: {error}</div>;
-  if (!data) return <div className="empty"><span className="spin" /> Loading…</div>;
-
+  if (overview.isLoading) return <LoadingBlock label="Loading command center…" />;
+  if (overview.isError) {
+    return (
+      <div className="card">
+        <div className="section-title">Overview</div>
+        <EmptyState
+          title="Unable to load the overview"
+          hint={(overview.error as Error)?.message || 'The server returned an error.'}
+        />
+      </div>
+    );
+  }
+  const data = overview.data!;
   const t = data.totals;
-  const cards = [
-    {label: 'Total leads', v: t.total_leads, cls: ''},
-    {label: 'Qualified (≥60)', v: t.qualified, cls: 'green'},
-    {label: 'Outreach sent', v: t.outreach_sent, cls: ''},
-    {label: 'Replies', v: t.replies, cls: ''},
-    {label: 'Positive replies', v: t.positive_replies, cls: 'green'},
-    {label: 'Engaged', v: t.engaged, cls: ''},
-    {label: 'Meetings/Proposals', v: t.meetings, cls: ''},
-    {label: 'Won', v: t.won, cls: 'green'},
-    {label: 'Pipeline (est.)', v: formatValue(t.pipeline_estimated_value, t.pipeline_currency), cls: 'gold'},
-  ];
 
-  const today = data.today;
-  const todayItems = [
-    {label: 'New organizations', v: today.new_organizations},
-    {label: 'New leads', v: today.new_leads},
-    {label: 'Outreach sent today', v: today.outreach_sent_today},
-    {label: 'Replies today', v: today.replies_today},
-  ];
+  // ---- What needs attention now (real data only) ----
+  const urgent = (opps.data?.opportunities ?? []).filter(
+    (o) => o.deadline_status === 'CRITICAL' || o.deadline_status === 'URGENT' || isUrgentWithin(o.deadline, 72),
+  );
+  const failedRuns = (activity.data?.runs ?? []).filter((r) => r.status === 'FAILED' || r.status === 'RETRY_SCHEDULED');
+  const positiveReplies = (activity.data?.responses ?? []).filter((r) => isPositiveReply(r.classification));
 
-  const max = Math.max(1, ...STAGES.map((s) => data.pipeline[s] || 0));
-  const areas = Object.entries(data.by_area);
+  const attention: {tone: string; text: string; link?: string}[] = [
+    ...urgent.map((o) => ({
+      tone: 'r',
+      text: `${o.type} closes soon — ${o.title.slice(0, 70)}${o.deadline ? ` (${formatRelative(o.deadline)})` : ''}`,
+      link: '/opportunities',
+    })),
+    ...failedRuns.map((r) => ({
+      tone: 'o',
+      text: `Agent run ${r.status === 'FAILED' ? 'failed' : 'rate-limited'} — ${r.agent_name.replace(/_/g, ' ')}`,
+      link: `/runs/${r.id}`,
+    })),
+    ...positiveReplies.map((r) => ({
+      tone: 'g',
+      text: `Positive reply (${r.classification.replace(/_/g, ' ').toLowerCase()}) — ${r.raw_text.slice(0, 70)}`,
+      link: r.lead_id ? `/leads/${r.lead_id}` : '/conversations',
+    })),
+  ].slice(0, 6);
+
+  const highPriority = Object.values(report.data?.high_priority ?? {}).reduce((a, b) => a + b, 0);
 
   return (
     <>
-      <div className="grid g-cards">
-        {cards.map((c) => (
-          <div className="card" key={c.label}>
-            <div className={`big ${c.cls}`}>{c.v}</div>
-            <div className="label">{c.label}</div>
-          </div>
-        ))}
-      </div>
+      <PageIntro
+        title="Command center"
+        sub="Updated live from the agent database — numbers, signals and runs refresh automatically."
+      />
 
-      <div className="section-title">What did my AI agent find today?</div>
-      <div className="grid g-cards">
-        {todayItems.map((c) => (
-          <div className="card" key={c.label}>
-            <div className="big">{c.v}</div>
-            <div className="label">{c.label}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid g-2" style={{marginTop: 14}}>
+      <div className="grid g-cards" style={{marginTop: 14}}>
+        <MetricCard label="High-priority opportunities" value={highPriority} tone="gold" />
+        <MetricCard label="New qualified leads today" value={report.data?.new_qualified_opportunities ?? 0} tone="green" />
+        <MetricCard label="Positive replies" value={t.positive_replies} tone="green" />
+        <MetricCard label="Meetings / proposals" value={t.meetings} />
+        <MetricCard label="Pipeline value" value={formatCurrency(t.pipeline_estimated_value, t.pipeline_currency)} tone="gold" />
         <div className="card">
-          <h3>Lead score distribution</h3>
-          <ScoreDistributionChart leads={leads} />
-        </div>
-        <div className="card">
-          <h3>Replies over time (14 days)</h3>
-          <RepliesOverTimeChart days={data.replies_by_day || []} />
+          <div className="big" style={{color: 'var(--accent)'}}>●</div>
+          <div className="label">Agent status</div>
+          <AgentActivity />
         </div>
       </div>
 
       <div className="grid g-2" style={{marginTop: 14}}>
-        <div className="card">
-          <h3>Pipeline funnel</h3>
+        <Card>
+          <SectionTitle>What needs attention now</SectionTitle>
+          {attention.length === 0 && <EmptyState title="Nothing needs attention" hint="No urgent deadlines, failed runs or unread positive replies right now." />}
+          {attention.map((a, i) => (
+            <div key={i} className="attention-row">
+              <span className={`dot ${a.tone === 'r' ? 'off' : a.tone === 'o' ? 'warn' : ''}`} aria-hidden="true" />
+              {a.link ? <Link className="link small" to={a.link}>{a.text}</Link> : <span className="small">{a.text}</span>}
+            </div>
+          ))}
+        </Card>
+
+        <Card>
+          <SectionTitle>Agent activity</SectionTitle>
+          <AgentActivity />
+          <div className="small muted" style={{marginTop: 10}}>
+            Recent: {(activity.data?.runs ?? []).slice(0, 4).map((r) => r.agent_name.replace(/_/g, ' ')).join(', ') || 'no runs yet'}
+          </div>
+          <Link className="link small" to="/agent" style={{display: 'inline-block', marginTop: 8}}>Open the agent control center →</Link>
+        </Card>
+      </div>
+
+      <div className="grid g-2" style={{marginTop: 14}}>
+        <Card>
+          <SectionTitle>Top opportunities</SectionTitle>
+          {(topLeads.data?.items ?? []).length === 0 && <EmptyState title="No leads yet" hint="The agent creates leads after the first research cycle." />}
+          {(topLeads.data?.items ?? []).map((l) => (
+            <div className="mini-stat" key={l.id}>
+              <Link className="link" to={`/leads/${l.id}`} style={{fontWeight: 600}}>
+                {l.title}
+                <div className="small muted">{serviceLabel(l.service_offer)}{l.priority ? ` · ${l.priority}` : ''}</div>
+              </Link>
+              <ScoreBadge score={l.lead_score} />
+            </div>
+          ))}
+        </Card>
+
+        <Card>
+          <SectionTitle>Strategy learning</SectionTitle>
+          <div className="kv">
+            <dt>Top market</dt><dd>{report.data?.top_market || '—'}</dd>
+            <dt>Top-performing signal</dt><dd>{report.data?.top_signal || '—'}</dd>
+            <dt>Researched today</dt><dd>{report.data?.research_completed ?? 0} organizations</dd>
+            <dt>Outreach sent today</dt><dd>{report.data?.outreach_sent_today ?? 0}</dd>
+            <dt>Replies today</dt><dd>{report.data?.replies_today ?? 0} ({report.data?.positive_replies_today ?? 0} positive)</dd>
+          </div>
+          <Link className="link small" to="/reports" style={{display: 'inline-block', marginTop: 8}}>Full daily report →</Link>
+        </Card>
+      </div>
+
+      <div className="grid g-2" style={{marginTop: 14}}>
+        <Card>
+          <SectionTitle>Pipeline funnel</SectionTitle>
           <PipelineFunnel pipeline={data.pipeline} />
-        </div>
-        <div className="card">
-          <h3>Leads by business area</h3>
-          {STAGES.map((s) => {
-            const n = data.pipeline[s] || 0;
-            return (
-              <div key={s}>
-                <div className="mini-stat">
-                  <span className={stageClass(s)}>{s}</span>
-                  <span><b>{n}</b></span>
-                </div>
-                <div className="bar"><span style={{width: `${(n / max) * 100}%`}} /></div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="card">
-          <h3>Leads by business area</h3>
-          {areas.length ? (
-            areas.map(([k, v]) => (
-              <div className="mini-stat" key={k}>
-                <span>{AREA_LABELS[k] || k}</span>
-                <span><b>{v}</b></span>
-              </div>
-            ))
-          ) : (
-            <div className="empty">No qualified leads yet</div>
-          )}
-          <div style={{marginTop: 14}}>
-            <button className="btn" onClick={() => onNavigate('pipeline')}>View pipeline</button>
-          </div>
-        </div>
+        </Card>
+        <Card>
+          <SectionTitle>Replies over time (14 days)</SectionTitle>
+          <RepliesOverTimeChart days={data.replies_by_day || []} />
+        </Card>
       </div>
     </>
   );

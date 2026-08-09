@@ -1,51 +1,64 @@
-import {useEffect, useState} from 'react';
-import {api, formatDate} from '../api';
+import {useState} from 'react';
+import {Link, useSearchParams} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {listConversations} from '../api';
 import {Conversation} from '../types';
+import {formatDateTime} from '../utils/format';
+import {DataTable, Column, Pagination} from '../components/DataTable';
+import {SearchInput} from '../components/controls';
+import {Chip} from '../components/ui';
+import {PageIntro} from '../components/panels';
 
 export default function ConversationsView() {
-  const [convs, setConvs] = useState<Conversation[] | null>(null);
-  const [error, setError] = useState('');
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') || '';
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
 
-  useEffect(() => {
-    api
-      .conversations()
-      .then(setConvs)
-      .catch((e) => setError(e.message));
-  }, []);
+  const query = useQuery({
+    queryKey: ['conversations', {page, q}],
+    queryFn: ({signal}) => listConversations({page, pageSize, q}, {signal}),
+    placeholderData: (prev) => prev,
+  });
 
-  if (error) return <div className="card empty error">Failed to load conversations: {error}</div>;
-  if (!convs) return <div className="empty"><span className="spin" /> Loading…</div>;
+  const setQ = (v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('q', v);
+    else next.delete('q');
+    setParams(next, {replace: true});
+    setPage(1);
+  };
+
+  const columns: Column<Conversation>[] = [
+    {key: 'subject', label: 'Subject', render: (c) => (
+      <Link className="link" to={`/conversations/${c.id}`} style={{fontWeight: 600}}>{c.subject || '(no subject)'}</Link>
+    )},
+    {key: 'status', label: 'Status', render: (c) => <Chip tone={c.status === 'ACTIVE' ? 'g' : c.status === 'CLOSED' ? 'r' : ''}>{c.status}</Chip>},
+    {key: 'channel', label: 'Channel', render: (c) => c.channel},
+    {key: 'lead', label: 'Lead', render: (c) => c.lead_id ? <Link className="link small" to={`/leads/${c.lead_id}`}>#{c.lead_id}</Link> : <span className="small muted">—</span>},
+    {key: 'open', label: '', render: (c) => <span className="link small">Open →</span>},
+    {key: 'last', label: 'Last message', render: (c) => <span className="small muted">{formatDateTime(c.last_message_at)}</span>},
+  ];
 
   return (
-    <div className="card">
-      <h3>Conversations ({convs.length})</h3>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Subject</th>
-              <th>Status</th>
-              <th>Channel</th>
-              <th>Lead</th>
-              <th>Last message</th>
-            </tr>
-          </thead>
-          <tbody>
-            {convs.map((c) => (
-              <tr key={c.id}>
-                <td>{c.subject || '—'}</td>
-                <td><span className={`chip ${c.status === 'ACTIVE' ? 'g' : c.status === 'CLOSED' ? 'r' : ''}`}>{c.status}</span></td>
-                <td>{c.channel}</td>
-                <td>{c.lead_id ? `#${c.lead_id}` : '—'}</td>
-                <td className="small muted">{formatDate(c.last_message_at)}</td>
-              </tr>
-            ))}
-            {convs.length === 0 && (
-              <tr><td colSpan={5} className="empty">No conversations yet — outreach replies will appear here</td></tr>
-            )}
-          </tbody>
-        </table>
+    <>
+      <PageIntro title="Conversations" sub="Threads with organizations that replied to outreach — open one to see the AI interpretation and next action." />
+      <div className="row-flex" style={{marginTop: 12}}>
+        <SearchInput value={q} onChange={setQ} placeholder="Search conversations…" />
       </div>
-    </div>
+      <div className="card" style={{marginTop: 12}}>
+        <DataTable
+          columns={columns}
+          rows={query.data?.items ?? []}
+          rowKey={(c) => c.id}
+          loading={query.isLoading}
+          error={query.isError ? (query.error as Error).message : null}
+          onRetry={() => query.refetch()}
+          emptyTitle="No conversations yet"
+          emptyHint="Replies to outreach appear here."
+        />
+        <Pagination page={page} pageSize={pageSize} total={query.data?.total ?? 0} onPageChange={setPage} />
+      </div>
+    </>
   );
 }
