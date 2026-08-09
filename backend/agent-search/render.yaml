@@ -1,0 +1,55 @@
+# Render blueprint — deploy the full AgentSearch stack (SearXNG + API) as one
+# project with two services. Point Render at this repo root (backend/agent-search)
+# and use "New Blueprint" → this file.
+#
+# How to deploy:
+#   1. Push this repo (or a fork) to GitHub.
+#   2. Render → New Blueprint → select the repo → render.yaml.
+#   3. The two services auto-provision. The API's SEARXNG_URL is pre-wired to
+#      the SearXNG service's internal onrender hostname.
+#   4. Optional: set AGENT_SEARCH_TOKEN to enable bearer auth.
+#
+# Cost note: the free tier sleeps idle services after 15 min; the API health
+# probe (every 30 s from the AfriTech Bridge backend) keeps both awake in
+# normal operation.
+
+services:
+  # ---- SearXNG (the engine backend) --------------------------------------
+  - type: web
+    name: agent-search-searxng
+    runtime: docker
+    rootDir: .
+    dockerfilePath: ./Dockerfile.searxng
+    healthCheckPath: /healthz
+    autoDeploy: true
+    plan: free
+    envVars:
+      - key: SEARXNG_BASE_URL
+        value: https://agent-search-searxng.onrender.com
+
+  # ---- AgentSearch API (the search/read/strategy service) -----------------
+  - type: web
+    name: agent-search-api
+    runtime: docker
+    rootDir: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    plan: free
+    envVars:
+      # SearXNG's onrender URL — same subdomain assumption as SEARXNG_BASE_URL
+      # above. Change both together if the default subdomain is unavailable.
+      - key: SEARXNG_URL
+        value: http://agent-search-searxng.onrender.com
+      # SearXNG cold-starts can take 30–60 s on the free tier after idle sleep;
+      # the API's /health probe runs a live search — give it room to succeed.
+      - key: HEALTHCHECK_SEARCH_TIMEOUT
+        value: "45"
+      - key: CACHE_TTL
+        value: "3600"
+      - key: RATE_LIMIT
+        value: "60"
+      - key: AGENT_SEARCH_TOKEN
+        sync: false  # optional — leave blank to run without auth
+      - key: ADAPTERS_DIR
+        value: /app/adapters

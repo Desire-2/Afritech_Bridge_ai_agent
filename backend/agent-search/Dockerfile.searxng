@@ -1,0 +1,36 @@
+# SearXNG with AgentSearch's settings baked in.
+#
+# Render runs one container per service, so SearXNG ships as its own small
+# service using the official image. We only override the settings file so the
+# JSON output format and the engine set match what AgentSearch expects
+# (settings.example.yml enables `search.formats: [html, json]` and the engine
+# list — the JSON format is mandatory for the AgentSearch API to work).
+#
+# The image's entrypoint generates a random `secret_key` when /etc/searxng/
+# settings.yml is missing; here we pre-seed it with a generated secret instead.
+# Same pinned image docker-compose.yml uses — keep Render and local identical.
+ARG SEARXNG_IMAGE=searxng/searxng@sha256:4d7ed8b7035ecf827bd901ba6d32f5c32d8119bc09bb3cdafeb0ce58f1b951c1
+FROM ${SEARXNG_IMAGE}
+
+# Our settings with JSON format enabled + curated engines. The entrypoint keeps
+# an existing file and only fills the secret when missing.
+COPY searxng/settings.example.yml /etc/searxng/settings.yml
+
+# Generate a real secret_key (the example contains a placeholder).
+RUN python3 - <<'PY'
+from pathlib import Path
+import secrets
+p = Path("/etc/searxng/settings.yml")
+text = p.read_text(encoding="utf-8")
+text = text.replace("AGENTSEARCH_GENERATE_LOCAL_SECRET", secrets.token_urlsafe(48))
+p.write_text(text, encoding="utf-8")
+PY
+
+EXPOSE 8080
+
+# Render injects PORT (default 10000) and expects the app to bind to it;
+# SearXNG reads SEARXNG_PORT via its entrypoint alias (GRANIAN_PORT).
+# Default to 8080 locally (docker compose / manual runs).
+# NOTE: this must override ENTRYPOINT (not CMD) — the official image's
+# entrypoint.sh ignores CMD args, so a CMD-only override never runs.
+ENTRYPOINT ["sh", "-c", "export SEARXNG_PORT=\"${SEARXNG_PORT:-${PORT:-8080}}\"; exec /usr/local/searxng/entrypoint.sh"]

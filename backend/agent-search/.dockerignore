@@ -1,0 +1,24 @@
+# Keep the Docker build context small for Render deploys.
+.git
+.github
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.env
+.env.*
+data/*.db
+data/*.db-wal
+data/*.db-shm
+tests
+case-studies
+docs
+examples/compose.private.yml
+searxng/settings.yml
+searxng/settings.tor.yml
+*.md
+LICENSE
+CHANGELOG.md
+credentials/agent-search-token.txt

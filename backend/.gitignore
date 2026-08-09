@@ -33,9 +33,10 @@ htmlcov/
 .nox/
 
 # --- Embedded third-party clones (installed via scripts/setup_agent_search.sh) ---
-# AgentSearch is deployed separately (Docker/Render); the clone must NOT be
-# committed into this repo as an embedded git repository.
-agent-search/
+# The working AgentSearch clone at backend/agent-search/ IS committed (it is the
+# project's search infrastructure, deployable with the app). Its own .gitignore
+# keeps generated secrets (searxng/settings.yml, credentials/, .env) out of git.
+# The older pre-integration duplicate under scripts/agent-search/ stays ignored.
 scripts/agent-search/
 
 # --- Runtime data (SQLite DBs, logs, generated files) ------------------------
